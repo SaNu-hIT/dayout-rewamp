@@ -4,6 +4,7 @@ import { ROUTES } from '@/data/swell';
 export const MAIN_NAV = [
   { href: ROUTES.north, label: 'North' },
   { href: ROUTES.south, label: 'South' },
+  { href: ROUTES.map, label: 'Map' },
   { href: ROUTES.packages, label: 'Packages' },
   { href: ROUTES.notes, label: 'Field notes' },
   { href: ROUTES.about, label: 'About' },

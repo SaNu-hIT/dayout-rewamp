@@ -108,6 +108,7 @@ export function SiteFooter() {
           <p className={`${c.mono} ${c.footHead}`}>Explore</p>
           <Link href={ROUTES.north}>North India</Link>
           <Link href={ROUTES.south}>South India</Link>
+          <Link href={ROUTES.map}>Goa map</Link>
           <Link href={ROUTES.packages}>Packages</Link>
           <Link href={ROUTES.notes}>Field notes</Link>
         </nav>
