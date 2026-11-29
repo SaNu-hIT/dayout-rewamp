@@ -13,7 +13,7 @@
   border-radius: var(--radius-card);
   background: transparent;
   color: var(--dark);
-  font-family: 'Outfit', system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
