@@ -34,7 +34,7 @@ export default function LocationPanel({ status, position, townId, onTown, onLoca
           <>
             <p className={s.panelTitle}><span className={s.youDot} aria-hidden="true" />You are here</p>
             <p className={`${s.coord} ${s.glowText}`}>{formatCoord(position)}</p>
-            {status === 'offMap' && <p>You are outside this map. The arrow points to you.</p>}
+            {status === 'offMap' && <p>You are outside these maps. The arrow points to you.</p>}
           </>
         )}
         {status === 'far' && (
