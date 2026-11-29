@@ -5,7 +5,7 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import { PLACES, TOWNS, TYPES } from '@/data/goa-places';
 import { CONTACT } from '@/data/swell';
 import {
-  directionsUrl, formatCoord, formatKm, inSeason, onMap, rankPlaces, seasonLabel, toMap, toPercent, UNITS_PER_KM, VIEW,
+  directionsUrl, edgeArrow, formatCoord, formatKm, inSeason, onMap, rankPlaces, seasonLabel, toMap, toPercent, UNITS_PER_KM, VIEW,
 } from '@/lib/places';
 import { whatsappLink } from '@/lib/waves';
 import c from '@/components/site/site.module.css';
@@ -15,6 +15,7 @@ import s from './map.module.css';
 
 const TONE = { Beach: 'var(--stamp-beach)', Heritage: 'var(--stamp-heritage)', Nature: 'var(--stamp-hills)' };
 const FILTERS = [{ id: null, label: 'All places' }, ...TYPES];
+const PHONE = '(max-width: 600px)'; // matches map.module.css
 const RINGS_KM = [10, 20, 30];
 
 // The page is prerendered, so the month is only known in the browser.
@@ -44,11 +45,17 @@ export default function GoaMap({ intro, chart }) {
     fn(value);
     setPickedId(null);
   };
-  const chooseFromList = (id) => {
-    setPickedId(id);
-    // The card can be far from the list, so bring it into view.
+  const showCard = () => {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     card.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  };
+  const chooseFromList = (id) => {
+    setPickedId(id);
+    showCard(); // the card can be far from the list
+  };
+  const chooseFromMap = (id) => {
+    setPickedId(id);
+    if (window.matchMedia(PHONE).matches) showCard(); // there the map and card fit on screen together
   };
 
   return (
@@ -69,7 +76,7 @@ export default function GoaMap({ intro, chart }) {
         {FILTERS.map((f) => (
           <button key={f.label} type="button" className={s.chip} aria-pressed={f.id === type} onClick={() => resetAnd(setType)(f.id)}>
             <span className={s.chipDot} style={{ background: f.id ? TONE[f.id] : 'var(--yellow)' }} aria-hidden="true" />
-            {f.label}
+            {f.id ? f.label : <span>All<span className={s.wideOnly}> places</span></span>}
           </button>
         ))}
       </div>
@@ -78,19 +85,22 @@ export default function GoaMap({ intro, chart }) {
       <div className={s.columns}>
         <div className={s.mapColumn}>
           <section className={s.map} aria-label="Map of South Goa">
-            {chart}
-            {origin && onMap(origin) && <Rings origin={origin} />}
-            {ranked.map((p) => (
-              <Pin key={p.id} place={p} selected={p.id === selected.id} onPick={() => setPickedId(p.id)} />
-            ))}
-            {origin && onMap(origin) && (
-              <span className={s.you} style={toPercent(origin)} aria-hidden="true">
-                <span className={s.youTag}>{usesTown ? town.label : 'You'}</span>
-              </span>
-            )}
+            <div className={s.mapLayer}>
+              {chart}
+              {origin && onMap(origin) && <Rings origin={origin} />}
+              {ranked.map((p) => (
+                <Pin key={p.id} place={p} selected={p.id === selected.id} onPick={() => chooseFromMap(p.id)} />
+              ))}
+              {origin && onMap(origin) && (
+                <span className={s.you} style={toPercent(origin)} aria-hidden="true">
+                  <span className={s.youTag}>{usesTown ? town.label : 'You'}</span>
+                </span>
+              )}
+              {status === 'offMap' && <EdgeMarker point={position} />}
+            </div>
           </section>
           <p className={s.mapNote}>
-            {origin && 'Rings mark 10, 20 and 30 km. Distances are straight lines; the drive is longer. '}
+            {origin && `${onMap(origin) ? 'Rings mark 10, 20 and 30 km. ' : ''}Distances are straight lines; the drive is longer. `}
             Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span></a>
           </p>
           <div ref={card} className={s.cardAnchor} aria-live="polite">
@@ -149,6 +159,18 @@ function Rings({ origin }) {
   );
 }
 
+function EdgeMarker({ point }) {
+  const { left, top, angle } = edgeArrow(point);
+  return (
+    <span className={s.edge} style={{ left, top }} aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${angle}deg)` }}>
+        <path d="M12 21V3M5 10l7-7 7 7" />
+      </svg>
+      <span className={s.edgeTag}>You</span>
+    </span>
+  );
+}
+
 function Pin({ place, selected, onPick }) {
   return (
     <button
@@ -170,13 +192,13 @@ function PlaceCard({ place, badge, originName, month }) {
     : month === null ? `Best ${seasonLabel(place.season)}`
       : inSeason(place.season, month) ? `In season now (${seasonLabel(place.season)})`
         : `Out of season now, best ${seasonLabel(place.season)}`;
-  const why = [place.pick && badge !== 'DayOut pick' && 'DayOut pick', season, place.km !== null && `${formatKm(place.km)} from ${originName}`];
+  const why = [place.pick && badge !== 'DayOut pick' && 'DayOut pick', season, place.km !== null && `${formatKm(place.km).replace(' ', '\u00a0')} from ${originName}`];
 
   return (
     <article className={s.card}>
       <div className={s.photo} style={{ '--tone': TONE[place.type] }}>
         {place.img
-          ? <Image src={place.img} alt={place.alt} fill sizes="(max-width: 600px) 100vw, 330px" className={s.photoImg} />
+          ? <Image src={place.img} alt={place.alt} fill sizes="(max-width: 600px) 120px, 330px" loading="eager" fetchPriority="high" className={s.photoImg} />
           : <span className={s.postmark} aria-hidden="true">{place.type}<span>{formatCoord(place)}</span></span>}
       </div>
       <div className={s.cardText}>
@@ -185,14 +207,14 @@ function PlaceCard({ place, badge, originName, month }) {
         <p className={s.blurb}>{place.blurb}</p>
         <p className={s.why}>{why.filter(Boolean).join(' · ')}</p>
         <p className={s.coord}>{formatCoord(place)}</p>
-        <div className={s.actions}>
-          <a href={whatsappLink(CONTACT.phone, `Hi DayOut, I'd like to visit ${place.name} in Goa.`)} target="_blank" rel="noopener noreferrer" className={`${c.pill} ${c.pillDark}`}>
-            Plan this on WhatsApp<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          <a href={directionsUrl(place)} target="_blank" rel="noopener noreferrer" className={s.directions}>
-            Get directions<span className="sr-only"> to {place.name} (opens in a new tab)</span>
-          </a>
-        </div>
+      </div>
+      <div className={s.actions}>
+        <a href={whatsappLink(CONTACT.phone, `Hi DayOut, I'd like to visit ${place.name} in Goa.`)} target="_blank" rel="noopener noreferrer" className={`${c.pill} ${c.pillDark}`}>
+          Plan this on WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        <a href={directionsUrl(place)} target="_blank" rel="noopener noreferrer" className={s.directions}>
+          Get directions<span className="sr-only"> to {place.name} (opens in a new tab)</span>
+        </a>
       </div>
     </article>
   );

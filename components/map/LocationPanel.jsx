@@ -22,18 +22,19 @@ export default function LocationPanel({ status, position, townId, onTown, onLoca
     }
   }, [status]);
 
+  const waiting = status === 'ask' || status === 'finding';
   const found = status === 'here' || status === 'offMap';
   const needsTown = status === 'far' || status === 'off' || status === 'failed';
 
   return (
-    <div ref={panel} tabIndex={-1} className={s.panel} role="group" aria-label="Your location">
+    <div ref={panel} tabIndex={-1} className={`${s.panel} ${waiting ? s.panelBare : ''}`} role="group" aria-label="Your location">
       <div aria-live="polite" className={s.panelText}>
         {status === 'finding' && <p className="sr-only">Finding you</p>}
         {found && (
           <>
             <p className={s.panelTitle}><span className={s.youDot} aria-hidden="true" />You are here</p>
             <p className={`${s.coord} ${s.glowText}`}>{formatCoord(position)}</p>
-            {status === 'offMap' && <p>You are just outside this map. Distances still start from you.</p>}
+            {status === 'offMap' && <p>You are outside this map. The arrow points to you.</p>}
           </>
         )}
         {status === 'far' && (
@@ -56,7 +57,7 @@ export default function LocationPanel({ status, position, townId, onTown, onLoca
         )}
       </div>
 
-      {(status === 'ask' || status === 'finding') && (
+      {waiting && (
         <>
           <button type="button" className={`${c.pill} ${s.locate}`} onClick={onLocate} disabled={status === 'finding'}>
             {status === 'finding' ? <span className={s.spinner} aria-hidden="true" /> : <TargetIcon />}
@@ -84,7 +85,7 @@ export default function LocationPanel({ status, position, townId, onTown, onLoca
         <button type="button" className={`${c.ghost} ${c.compact}`} onClick={onLocate}>Try again</button>
       )}
       {(found || status === 'far') && (
-        <button type="button" className={`${c.ghost} ${c.compact}`} onClick={onClear}>Clear my location</button>
+        <button type="button" className={`${c.ghost} ${c.compact}`} onClick={onClear}><span>Clear<span className={s.wideOnly}> my location</span></span></button>
       )}
     </div>
   );
