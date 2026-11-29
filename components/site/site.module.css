@@ -2,7 +2,7 @@
    plus the layout pieces those pages share. Tokens live in app/globals.css. */
 
 .page {
-  font-family: 'Outfit', system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
   line-height: 1.5;
   overflow-x: clip;
   background: var(--sea-abyss);

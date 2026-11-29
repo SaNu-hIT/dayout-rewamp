@@ -1,7 +1,7 @@
 /* Swell home: shared type, buttons, and the stack of wave panels. */
 
 .page {
-  font-family: 'Outfit', system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
   color: var(--foam);
   background: var(--sea-abyss);
   overflow-x: clip;

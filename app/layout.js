@@ -2,7 +2,7 @@ import Script from 'next/script';
 import './globals.css';
 import EnquiryPopup from '@/components/EnquiryPopup';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
-import { mono } from '@/lib/fonts';
+import { mono, outfit } from '@/lib/fonts';
 
 const BASE_URL = 'https://dayoutholidays.com';
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
@@ -83,12 +83,9 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    // --font-mono on the root, so every page's mono labels and the popup get it.
-    <html lang="en" className={mono.variable}>
+    // Font variables on the root, so every page and the popup get them.
+    <html lang="en" className={`${outfit.variable} ${mono.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-
         {/* TravelAgency structured data */}
         <script
           type="application/ld+json"
