@@ -10,11 +10,10 @@ import c from './site.module.css';
 const WHATSAPP = whatsappLink(CONTACT.phone, "Hi DayOut, I'd like to plan a trip.");
 export const TEL = `tel:${CONTACT.phone.replace(/\s/g, '')}`;
 
-/** Logo lockup shared by every header: icon + "DayOut" wordmark, linking home. */
+/** "DayOut" wordmark for the header and footer, linking home. */
 export function Logo({ className = '' }) {
   return (
     <Link href="/" className={`${c.logo} ${className}`} aria-label="DayOut Holidays home">
-      <Image src="/images/logo.png" alt="" width={36} height={36} className={c.logoImg} />
       <span>Day<span className={c.accent}>Out</span></span>
     </Link>
   );

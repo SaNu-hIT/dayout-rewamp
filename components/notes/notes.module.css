@@ -66,12 +66,10 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
   font-size: var(--fs-h3);
   font-weight: 800;
   letter-spacing: -0.5px;
 }
-.logoImg { border-radius: 8px; object-fit: contain; }
 .accent { color: var(--yellow); }
 .tools { display: flex; align-items: center; gap: 12px; }
 

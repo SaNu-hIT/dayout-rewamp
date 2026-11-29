@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { CONTACT, ROUTES } from '@/data/swell';
 import { whatsappLink } from '@/lib/waves';
@@ -14,7 +13,6 @@ export function NotesHeader({ current = false }) {
     <header className={s.header}>
       <div className={`${s.wrap} ${s.bar}`}>
         <Link href="/" className={s.logo} aria-label="DayOut Holidays home">
-          <Image src="/images/logo.png" alt="" width={36} height={36} className={s.logoImg} />
           <span>Day<span className={s.accent}>Out</span></span>
         </Link>
         <MainNav current={here} />

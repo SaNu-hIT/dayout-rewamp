@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import { CONTACT, WAVES } from '@/data/swell';
 import { MainNav } from '@/components/site/SiteChrome';
 import MobileMenu from '@/components/site/MobileMenu';
@@ -28,9 +27,8 @@ export default function SwellHome() {
   return (
     <div className={s.page}>
       <header className={h.header}>
-        {/* Same logo lockup as every page header: icon + "DayOut" wordmark. */}
+        {/* Same logo as every page header: the "DayOut" wordmark. */}
         <a href="#top" className={h.logo} aria-label="DayOut Holidays home">
-          <Image src="/images/logo.png" alt="" width={36} height={36} preload className={h.logoImg} />
           <span>Day<span className={h.accent}>Out</span></span>
         </a>
         <MainNav current="/" />
