@@ -1,10 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { ROUTES } from '@/data/swell';
 import styles from './WhatsAppFloat.module.css';
 
 const WA_LINK = 'https://wa.me/918848965352?text=Hi%20DayOut%2C%20I%27d%20like%20to%20plan%20a%20trip.';
 
 export default function WhatsAppFloat() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -21,7 +24,8 @@ export default function WhatsAppFloat() {
       href={WA_LINK}
       target="_blank"
       rel="noopener noreferrer"
-      className={styles.float}
+      // On phones it would cover the map and its card, which has its own WhatsApp button.
+      className={`${styles.float} ${pathname === ROUTES.map ? styles.notOnPhone : ''}`}
       aria-label="Chat with us on WhatsApp"
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="28" height="28" aria-hidden="true">

@@ -66,4 +66,5 @@
     width: 54px;
     height: 54px;
   }
+  .notOnPhone { display: none; }
 }

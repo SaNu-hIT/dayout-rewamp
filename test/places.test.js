@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PLACES, TOWNS, TYPES } from '../data/goa-places.js';
 import { COAST, HIGHWAY, RIVERS } from '../data/goa-map.js';
 import {
-  VIEW, FAR_KM, isPoint, toMap, toPercent, onMap, distanceKm, nearestKm, inSeason, seasonLabel,
+  VIEW, FAR_KM, isPoint, toMap, toPercent, onMap, edgeArrow, distanceKm, nearestKm, inSeason, seasonLabel,
   rankPlaces, formatKm, formatCoord, directionsUrl, locationFailure, classifyPosition,
 } from '../lib/places.js';
 
@@ -65,6 +65,18 @@ test('toMap and toPercent place points, and reject bad ones', () => {
   assert.deepEqual(toMap({ lat: 15.44, lng: 73.78 }), { x: 0, y: 0 });
   assert.deepEqual(toPercent({ lat: 15.44, lng: 73.78 }), { left: '14.63%', top: '1.39%' });
   assert.throws(() => toMap({ lat: NaN, lng: 1 }), TypeError);
+});
+
+test('edgeArrow pins an off-map point to the edge and points at it', () => {
+  const north = edgeArrow({ lat: 15.557, lng: 73.9 });
+  assert.equal(north.angle, 0);
+  assert.equal(north.top, '5.56%');
+  assert.equal(edgeArrow({ lat: 14.5, lng: 73.95 }).angle, 180);
+  const northWest = edgeArrow({ lat: 15.557, lng: 73.78 });
+  assert.equal(northWest.left, '20.00%');
+  assert.ok(northWest.angle < 0 && northWest.angle > -45, 'mostly north, a little west');
+  assert.equal(edgeArrow({ lat: 15.2, lng: 75 }).angle, 90);
+  assert.throws(() => edgeArrow({ lat: NaN, lng: 73 }), TypeError);
 });
 
 test('onMap is true inside the chart only', () => {
