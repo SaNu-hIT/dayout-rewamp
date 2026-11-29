@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { submitLead } from '@/app/actions';
 import { shouldShowPopup, suppressUntil } from '@/lib/popup';
-import { mono } from '@/lib/fonts';
 import styles from './EnquiryPopup.module.css';
 
 const STORAGE_KEY = 'dayout_enquiry_ts';
@@ -82,7 +81,7 @@ export default function EnquiryPopup() {
   return (
     <dialog
       ref={dialogRef}
-      className={`${styles.dialog} ${mono.variable}`}
+      className={styles.dialog}
       aria-label="Quick Enquiry"
       onClick={onDialogClick}
       onClose={() => setOpen(false)}
