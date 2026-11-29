@@ -5,7 +5,8 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import { PLACES, TOWNS, TYPES } from '@/data/goa-places';
 import { CONTACT } from '@/data/swell';
 import {
-  directionsUrl, edgeArrow, formatCoord, formatKm, inSeason, onMap, rankPlaces, seasonLabel, toMap, toPercent, UNITS_PER_KM, VIEW,
+  directionsUrl, edgeArrow, formatCoord, formatKm, inSeason, onMap, rankPlaces, regionOf, REGIONS, seasonLabel,
+  toMap, toPercent, unitsPerKm, VIEW,
 } from '@/lib/places';
 import { whatsappLink } from '@/lib/waves';
 import c from '@/components/site/site.module.css';
@@ -22,8 +23,8 @@ const RINGS_KM = [10, 20, 30];
 const noSubscribe = () => () => {};
 const useMonth = () => useSyncExternalStore(noSubscribe, () => new Date().getMonth() + 1, () => null);
 
-/** Goa map with ranked places. `intro` and `chart` are server-rendered. */
-export default function GoaMap({ intro, chart }) {
+/** Goa map with ranked places. `intro` and `charts` (one per region) are server-rendered. */
+export default function GoaMap({ intro, charts }) {
   const { status, position, locate, clear } = useVisitorLocation();
   const [townId, setTownId] = useState('');
   const [type, setType] = useState(null);
@@ -39,6 +40,8 @@ export default function GoaMap({ intro, chart }) {
 
   const ranked = rankPlaces(PLACES, { origin, sort: origin ? sort : 'best', month, type });
   const selected = ranked.find((p) => p.id === pickedId) ?? ranked[0];
+  const region = regionOf(selected); // the map always shows the selected place
+  const originHere = origin && onMap(origin, region);
 
   // Any change of starting point or order goes back to the top place.
   const resetAnd = (fn) => (value) => {
@@ -56,6 +59,10 @@ export default function GoaMap({ intro, chart }) {
   const chooseFromMap = (id) => {
     setPickedId(id);
     if (window.matchMedia(PHONE).matches) showCard(); // there the map and card fit on screen together
+  };
+
+  const showRegion = (next) => {
+    if (next.id !== region.id) setPickedId(ranked.find((p) => regionOf(p).id === next.id).id);
   };
 
   return (
@@ -84,23 +91,30 @@ export default function GoaMap({ intro, chart }) {
 
       <div className={s.columns}>
         <div className={s.mapColumn}>
-          <section className={s.map} aria-label="Map of South Goa">
+          <section className={s.map} aria-label={`Map of ${region.label} Goa`}>
+            <div className={s.regions} role="group" aria-label="Part of Goa">
+              {Object.values(REGIONS).map((r) => (
+                <button key={r.id} type="button" className={s.region} aria-pressed={r.id === region.id} onClick={() => showRegion(r)}>
+                  {r.label}<span className={s.wideOnly}> Goa</span>
+                </button>
+              ))}
+            </div>
             <div className={s.mapLayer}>
-              {chart}
-              {origin && onMap(origin) && <Rings origin={origin} />}
-              {ranked.map((p) => (
+              {charts[region.id]}
+              {originHere && <Rings origin={origin} region={region} />}
+              {ranked.filter((p) => regionOf(p).id === region.id).map((p) => (
                 <Pin key={p.id} place={p} selected={p.id === selected.id} onPick={() => chooseFromMap(p.id)} />
               ))}
-              {origin && onMap(origin) && (
-                <span className={s.you} style={toPercent(origin)} aria-hidden="true">
+              {originHere && (
+                <span className={s.you} style={toPercent(origin, region)} aria-hidden="true">
                   <span className={s.youTag}>{usesTown ? town.label : 'You'}</span>
                 </span>
               )}
-              {status === 'offMap' && <EdgeMarker point={position} />}
+              {origin && !originHere && <EdgeMarker point={origin} region={region} town={usesTown ? town.label : null} />}
             </div>
           </section>
           <p className={s.mapNote}>
-            {origin && `${onMap(origin) ? 'Rings mark 10, 20 and 30 km. ' : ''}Distances are straight lines; the drive is longer. `}
+            {origin && `${originHere ? 'Rings mark 10, 20 and 30 km. ' : ''}Distances are straight lines; the drive is longer. `}
             Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span></a>
           </p>
           <div ref={card} className={s.cardAnchor} aria-live="polite">
@@ -150,23 +164,23 @@ function badgeFor(place, originName, sort) {
   return place.pick ? 'DayOut pick' : null;
 }
 
-function Rings({ origin }) {
-  const { x, y } = toMap(origin);
+function Rings({ origin, region }) {
+  const { x, y } = toMap(origin, region);
   return (
     <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} className={s.chart} aria-hidden="true" focusable="false">
-      {RINGS_KM.map((km) => <circle key={km} cx={x} cy={y} r={km * UNITS_PER_KM} className={s.ring} />)}
+      {RINGS_KM.map((km) => <circle key={km} cx={x} cy={y} r={km * unitsPerKm(region)} className={s.ring} />)}
     </svg>
   );
 }
 
-function EdgeMarker({ point }) {
-  const { left, top, angle } = edgeArrow(point);
+function EdgeMarker({ point, region, town }) {
+  const { left, top, angle, labelLeft } = edgeArrow(point, region);
   return (
-    <span className={s.edge} style={{ left, top }} aria-hidden="true">
+    <span className={`${s.edge} ${labelLeft ? s.edgeFlip : ''}`} style={{ left, top }} aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${angle}deg)` }}>
         <path d="M12 21V3M5 10l7-7 7 7" />
       </svg>
-      <span className={s.edgeTag}>You</span>
+      <span className={`${s.edgeTag} ${town ? s.wideOnly : ''}`}>{town ?? 'You'}</span>
     </span>
   );
 }
@@ -175,8 +189,8 @@ function Pin({ place, selected, onPick }) {
   return (
     <button
       type="button"
-      className={`${s.pin} ${s[`label_${place.label}`]}`}
-      style={{ ...toPercent(place), '--tone': TONE[place.type] }}
+      className={`${s.pin} ${s[`label_${place.label}`]} ${place.tight ? s.tight : ''}`}
+      style={{ ...toPercent(place, regionOf(place)), '--tone': TONE[place.type] }}
       aria-pressed={selected}
       aria-label={[place.name, place.type, place.km !== null && formatKm(place.km)].filter(Boolean).join(', ')}
       onClick={onPick}
