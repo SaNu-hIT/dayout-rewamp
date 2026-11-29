@@ -38,7 +38,8 @@ export default function GoaMap({ intro, charts }) {
   const origin = usesTown ? town : position;
   const originName = usesTown ? town?.label : 'you';
 
-  const ranked = rankPlaces(PLACES, { origin, sort: origin ? sort : 'best', month, type });
+  const order = { origin, sort: origin ? sort : 'best', month };
+  const ranked = rankPlaces(PLACES, { ...order, type });
   const selected = ranked.find((p) => p.id === pickedId) ?? ranked[0];
   const region = regionOf(selected); // the map always shows the selected place
   const originHere = origin && onMap(origin, region);
@@ -61,8 +62,14 @@ export default function GoaMap({ intro, charts }) {
     if (window.matchMedia(PHONE).matches) showCard(); // there the map and card fit on screen together
   };
 
-  const showRegion = (next) => {
-    if (next.id !== region.id) setPickedId(ranked.find((p) => regionOf(p).id === next.id).id);
+  // Every half has every type of place (tested), so there is always a first one.
+  const firstIn = (list, half) => list.find((p) => regionOf(p).id === half.id).id;
+  const showRegion = (half) => {
+    if (half.id !== region.id) setPickedId(firstIn(ranked, half));
+  };
+  const chooseType = (id) => {
+    setType(id);
+    if (pickedId) setPickedId(firstIn(rankPlaces(PLACES, { ...order, type: id }), region)); // stay on the half they chose
   };
 
   return (
@@ -81,7 +88,7 @@ export default function GoaMap({ intro, charts }) {
 
       <div className={s.filters} role="group" aria-label="Filter places">
         {FILTERS.map((f) => (
-          <button key={f.label} type="button" className={s.chip} aria-pressed={f.id === type} onClick={() => resetAnd(setType)(f.id)}>
+          <button key={f.label} type="button" className={s.chip} aria-pressed={f.id === type} onClick={() => chooseType(f.id)}>
             <span className={s.chipDot} style={{ background: f.id ? TONE[f.id] : 'var(--yellow)' }} aria-hidden="true" />
             {f.id ? f.label : <span>All<span className={s.wideOnly}> places</span></span>}
           </button>
