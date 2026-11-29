@@ -14,6 +14,7 @@ export const CONTACT = {
 export const ROUTES = {
   north: '/north',
   south: '/south',
+  map: '/goa-map',
   packages: '/#swell',
   notes: '/field-notes',
   about: '/about',

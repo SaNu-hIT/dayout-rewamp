@@ -22,6 +22,7 @@ export default function PrivacyPage() {
         <li>Travel preferences (destination, dates, package type)</li>
       </ul>
       <p>We may also collect non-personal technical data such as browser type, device type, and pages visited via analytics tools (e.g., Google Analytics).</p>
+      <p>On the Goa map you can choose to share your location. Your browser asks you first, the distances are worked out on your device, and we do not receive or store your position.</p>
 
       <h2>3. How We Use Your Information</h2>
       <ul>
