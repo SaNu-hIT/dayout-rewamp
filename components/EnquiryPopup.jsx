@@ -1,47 +1,54 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { submitLead } from '@/app/actions';
+import { shouldShowPopup, suppressUntil } from '@/lib/popup';
 import styles from './EnquiryPopup.module.css';
 
 const STORAGE_KEY = 'dayout_enquiry_ts';
-const SUPPRESS_HOURS = 24;
+const OPEN_DELAY_MS = 1800;
 
-function shouldShow() {
-  try {
-    const ts = localStorage.getItem(STORAGE_KEY);
-    if (!ts) return true;
-    const elapsed = (Date.now() - parseInt(ts, 10)) / 3600000;
-    return elapsed >= SUPPRESS_HOURS;
-  } catch {
-    return true;
-  }
+function readStored() {
+  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
 }
 
-function markShown() {
-  try { localStorage.setItem(STORAGE_KEY, String(Date.now())); } catch {}
+function store(value) {
+  try { localStorage.setItem(STORAGE_KEY, value); } catch {}
 }
 
-function markDone() {
-  try { localStorage.setItem(STORAGE_KEY, String(Date.now() + SUPPRESS_HOURS * 3600000 * 30)); } catch {}
-}
-
+/**
+ * Timed enquiry form, built on the native modal <dialog>: the browser handles
+ * Esc, keeps focus inside, makes the page behind inert, and returns focus on close.
+ */
 export default function EnquiryPopup() {
-  const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
+  const dialogRef = useRef(null);
+  const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('idle'); // idle | submitting | success
   const [error, setError] = useState('');
   const inFlight = useRef(false);
 
   useEffect(() => {
-    if (!shouldShow()) return;
+    if (!shouldShowPopup(pathname, readStored(), Date.now())) return;
     const timer = setTimeout(() => {
-      setVisible(true);
-      markShown();
-    }, 1800);
+      setOpen(true);
+      store(suppressUntil(Date.now()));
+    }, OPEN_DELAY_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [pathname]);
 
-  const close = () => setVisible(false);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && dialog && !dialog.open) dialog.showModal();
+  }, [open]);
+
+  const close = () => dialogRef.current?.close();
+
+  // Clicks on the backdrop land on the <dialog> itself; clicks inside land on its content.
+  const onDialogClick = (event) => {
+    if (event.target === event.currentTarget) close();
+  };
 
   // onSubmit, not a form action: React resets action forms afterwards, which would wipe the
   // visitor's input when the server rejects one field.
@@ -56,7 +63,7 @@ export default function EnquiryPopup() {
       const res = await submitLead(formData);
       if (res.success) {
         setStatus('success');
-        markDone();
+        store(suppressUntil(Date.now(), { sent: true }));
       } else {
         setStatus('idle');
         setError(res.message);
@@ -69,24 +76,31 @@ export default function EnquiryPopup() {
     }
   };
 
-  if (!visible) return null;
+  if (!open) return null;
 
   return (
-    <div className={styles.overlay} onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className={styles.popup} role="dialog" aria-modal="true" aria-label="Quick Enquiry">
+    <dialog
+      ref={dialogRef}
+      className={styles.dialog}
+      aria-label="Quick Enquiry"
+      onClick={onDialogClick}
+      onClose={() => setOpen(false)}
+    >
+      <div className={styles.popup}>
         {status === 'success' ? (
           <div className={styles.success}>
-            <div className={styles.successIcon}>✓</div>
+            <div className={styles.successIcon} aria-hidden="true">✓</div>
             <h3>We got your enquiry!</h3>
             <p>Our team will reach out to you shortly. We’ll send a plan built around your dates.</p>
-            <button className={styles.closeSuccessBtn} onClick={close}>
+            {/* The submit button that held focus is gone; keep focus inside the dialog. */}
+            <button type="button" className={styles.closeSuccessBtn} onClick={close} autoFocus>
               Explore DayOut
             </button>
           </div>
         ) : (
           <>
             <div className={styles.header}>
-              <button className={styles.closeBtn} onClick={close} aria-label="Close">×</button>
+              <button type="button" className={styles.closeBtn} onClick={close} aria-label="Close">×</button>
               <div className={styles.badge}>Limited Slots Available</div>
               <h2>Plan your trip</h2>
               <p>Tell us what you’re looking for and we’ll craft the perfect trip for you.</p>
@@ -96,11 +110,11 @@ export default function EnquiryPopup() {
                 <div className={styles.row}>
                   <div className={styles.field}>
                     <label htmlFor="eq-name">Your Name *</label>
-                    <input id="eq-name" name="name" type="text" required placeholder="John Doe" />
+                    <input id="eq-name" name="name" type="text" required autoComplete="name" placeholder="John Doe" />
                   </div>
                   <div className={styles.field}>
                     <label htmlFor="eq-phone">Phone *</label>
-                    <input id="eq-phone" name="phone" type="tel" required placeholder="+91 98765 43210" />
+                    <input id="eq-phone" name="phone" type="tel" required autoComplete="tel" placeholder="+91 98765 43210" />
                   </div>
                 </div>
                 <div className={styles.field}>
@@ -116,7 +130,7 @@ export default function EnquiryPopup() {
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="eq-email">Email Address</label>
-                  <input id="eq-email" name="email" type="email" placeholder="john@example.com" />
+                  <input id="eq-email" name="email" type="email" autoComplete="email" placeholder="john@example.com" />
                 </div>
                 <div className="hp-field" aria-hidden="true">
                   <label htmlFor="eq-website">Website</label>
@@ -127,13 +141,13 @@ export default function EnquiryPopup() {
                 </button>
                 <p className={styles.error} role="alert">{error}</p>
               </form>
-              <span className={styles.skipLink} onClick={close}>
+              <button type="button" className={styles.skipLink} onClick={close}>
                 No thanks, I’ll browse on my own
-              </span>
+              </button>
             </div>
           </>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

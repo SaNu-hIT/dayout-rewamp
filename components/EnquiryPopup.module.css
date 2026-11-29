@@ -1,13 +1,21 @@
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 10, 15, 0.82);
+/* Native modal <dialog>, centred in the top layer. On screens shorter than
+   the form (phones held sideways) the dialog itself scrolls. */
+.dialog {
+  width: min(500px, calc(100% - 40px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: var(--scrim-modal);
   backdrop-filter: blur(6px);
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
   animation: fadeIn 0.3s ease both;
 }
 
@@ -15,8 +23,6 @@
   background: var(--dark2);
   border: 1px solid var(--border);
   border-radius: 20px;
-  width: 100%;
-  max-width: 500px;
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(245, 197, 24, 0.12);
   animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
   overflow: hidden;
@@ -188,8 +194,13 @@
 
 .skipLink {
   display: block;
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  font: inherit;
   text-align: center;
-  margin-top: 14px;
+  margin-top: 6px;
   font-size: 0.83rem;
   color: var(--muted);
   cursor: pointer;
