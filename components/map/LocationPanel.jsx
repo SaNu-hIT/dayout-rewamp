@@ -2,45 +2,39 @@
 
 import { useEffect, useRef } from 'react';
 import { PLACES, TOWNS } from '@/data/goa-places';
-import { formatCoord, nearestKm } from '@/lib/places';
+import { nearestKm } from '@/lib/places';
 import c from '@/components/site/site.module.css';
+import Icon from './icons';
 import s from './map.module.css';
 
 const roundTen = (km) => Math.round(km / 10) * 10;
 
-/** Asks for the visitor's location and says what happened. Falls back to a starting town. */
-export default function LocationPanel({ status, position, townId, onTown, onLocate, onClear }) {
+/** Asks for the visitor's location, says what happened, and offers places to start from instead. */
+export default function LocationPanel({ status, position, startId, onStart, onLocate }) {
   const panel = useRef(null);
   const asked = useRef(false);
 
-  // The tapped button is replaced by the answer, so move focus to it.
+  // The tapped button goes when the visitor is found, so move focus to the panel.
   useEffect(() => {
-    if (status === 'finding') asked.current = true;
-    else if (asked.current) {
+    if (status === 'finding') {
+      asked.current = panel.current.contains(document.activeElement);
+    } else if (asked.current) {
       asked.current = false;
-      panel.current?.focus();
+      panel.current.focus();
     }
   }, [status]);
 
-  const waiting = status === 'ask' || status === 'finding';
+  const finding = status === 'finding';
   const found = status === 'here' || status === 'offMap';
-  const needsTown = status === 'far' || status === 'off' || status === 'failed';
-
   return (
-    <div ref={panel} tabIndex={-1} className={`${s.panel} ${waiting ? s.panelBare : ''}`} role="group" aria-label="Your location">
+    <div ref={panel} tabIndex={-1} className={s.panel} role="group" aria-label="Where you start">
       <div aria-live="polite" className={s.panelText}>
-        {status === 'finding' && <p className="sr-only">Finding you</p>}
-        {found && (
-          <>
-            <p className={s.panelTitle}><span className={s.youDot} aria-hidden="true" />You are here</p>
-            <p className={`${s.coord} ${s.glowText}`}>{formatCoord(position)}</p>
-            {status === 'offMap' && <p>You are outside these maps. The arrow points to you.</p>}
-          </>
-        )}
+        {finding && <p className="sr-only">Finding you</p>}
+        {found && <p className="sr-only">Found you. The list now starts from your location.</p>}
         {status === 'far' && (
           <>
             <p className={s.panelTitle}>You are about {roundTen(nearestKm(position, PLACES))} km from Goa</p>
-            <p>So distances start from the town below for now.</p>
+            <p>So routes start from the place below for now.</p>
           </>
         )}
         {status === 'off' && (
@@ -57,44 +51,28 @@ export default function LocationPanel({ status, position, townId, onTown, onLoca
         )}
       </div>
 
-      {waiting && (
+      {!found && status !== 'far' && (
         <>
-          <button type="button" className={`${c.pill} ${s.locate}`} onClick={onLocate} disabled={status === 'finding'}>
-            {status === 'finding' ? <span className={s.spinner} aria-hidden="true" /> : <TargetIcon />}
-            {status === 'finding' ? 'Finding you…' : 'Use my location'}
+          <button type="button" className={`${c.pill} ${s.locate}`} onClick={onLocate} disabled={finding}>
+            {finding ? <span className={s.spinner} aria-hidden="true" /> : <Icon name="target" />}
+            {finding ? 'Finding you…' : 'Use my location'}
           </button>
           <p className={s.panelNote}>
-            {status === 'finding'
+            {finding
               ? 'Your browser may ask for permission first.'
               : 'Your location stays in your browser. We never send it or save it.'}
           </p>
         </>
       )}
 
-      {needsTown && (
-        <div className={s.townField}>
-          <label htmlFor="map-town">Starting from</label>
-          <select id="map-town" value={townId} onChange={(e) => onTown(e.target.value)}>
-            {status !== 'far' && <option value="">Choose a town</option>}
-            {TOWNS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-        </div>
-      )}
-
-      {(status === 'off' || status === 'failed') && (
-        <button type="button" className={`${c.ghost} ${c.compact}`} onClick={onLocate}>Try again</button>
-      )}
-      {(found || status === 'far') && (
-        <button type="button" className={`${c.ghost} ${c.compact}`} onClick={onClear}><span>Clear<span className={s.wideOnly}> my location</span></span></button>
-      )}
+      <div className={s.startField}>
+        <label htmlFor="map-start">Routes start from</label>
+        <select id="map-start" value={startId} onChange={(e) => onStart(e.target.value)} disabled={finding}>
+          <option value="">Choose a place</option>
+          <option value="me">My location</option>
+          {TOWNS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+        </select>
+      </div>
     </div>
-  );
-}
-
-function TargetIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-    </svg>
   );
 }

@@ -1,76 +1,119 @@
 'use client';
 
-import Image from 'next/image';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { PLACES, TOWNS, TYPES } from '@/data/goa-places';
-import { CONTACT } from '@/data/swell';
-import {
-  directionsUrl, edgeArrow, formatCoord, formatKm, inSeason, onMap, rankPlaces, regionOf, REGIONS, seasonLabel,
-  toMap, toPercent, unitsPerKm, VIEW,
-} from '@/lib/places';
-import { whatsappLink } from '@/lib/waves';
-import c from '@/components/site/site.module.css';
+import { boxAround, toWorld } from '@/lib/camera';
+import { distanceKm, formatKm, rankPlaces, regionOf } from '@/lib/places';
+import { formatDrive, routesFrom } from '@/lib/roads';
+import Icon from './icons';
 import LocationPanel from './LocationPanel';
+import MapExplore from './MapExplore';
+import MapStage from './MapStage';
+import PlaceList from './PlaceList';
+import { TONE } from './tone';
+import { useRoads } from './useRoads';
 import { useVisitorLocation } from './useVisitorLocation';
 import s from './map.module.css';
 
-const TONE = { Beach: 'var(--stamp-beach)', Heritage: 'var(--stamp-heritage)', Nature: 'var(--stamp-hills)' };
 const FILTERS = [{ id: null, label: 'All places' }, ...TYPES];
-const PHONE = '(max-width: 600px)'; // matches map.module.css
-const RINGS_KM = [10, 20, 30];
+const STILL_MAP = '(max-width: 1100px), (pointer: coarse)'; // matches map.module.css
+const NOTICE = {
+  finding: 'Finding you…',
+  off: 'Location is turned off. Allow it in your browser settings and try again.',
+  failed: 'We could not find you. Please try again.',
+  far: 'You are far from Goa, so routes start from Margao station.',
+};
+const END = (place) => place.access ?? place; // where its road ends
 
-// The page is prerendered, so the month is only known in the browser.
+// The page is prerendered, so the month and screen are only known in the browser.
 const noSubscribe = () => () => {};
 const useMonth = () => useSyncExternalStore(noSubscribe, () => new Date().getMonth() + 1, () => null);
+const watchStill = (onChange) => {
+  const query = window.matchMedia(STILL_MAP);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const useStillMap = () => useSyncExternalStore(watchStill, () => window.matchMedia(STILL_MAP).matches, () => true);
 
-/** Goa map with ranked places. `intro` and `charts` (one per region) are server-rendered. */
-export default function GoaMap({ intro, charts }) {
+/** Goa map with ranked places and the road to each. `intro` and `chart` are server-rendered. */
+export default function GoaMap({ intro, chart }) {
   const { status, position, locate, clear } = useVisitorLocation();
-  const [townId, setTownId] = useState('');
+  const roads = useRoads();
+  const [townId, setTownId] = useState(null);
   const [type, setType] = useState(null);
   const [sort, setSort] = useState('best');
-  const [pickedId, setPickedId] = useState(null);
+  const [pickedId, setPickedId] = useState(undefined); // undefined: the top place is open, null: none is
+  const [shownRegion, setShownRegion] = useState(null); // set when the visitor looks at the other half
+  const [reveal, setReveal] = useState(null);
+  const [exploring, setExploring] = useState(null); // { from }: the place that was open before
   const month = useMonth();
-  const card = useRef(null);
+  const still = useStillMap();
 
-  const usesTown = status === 'far' || status === 'off' || status === 'failed';
+  const found = status === 'here' || status === 'offMap';
   const town = TOWNS.find((t) => t.id === townId) ?? (status === 'far' ? TOWNS[0] : null);
-  const origin = usesTown ? town : position;
-  const originName = usesTown ? town?.label : 'you';
+  const origin = town ?? (found ? position : null);
+  const originName = town ? town.label : 'you';
 
-  const order = { origin, sort: origin ? sort : 'best', month };
-  const ranked = rankPlaces(PLACES, { ...order, type });
-  const selected = ranked.find((p) => p.id === pickedId) ?? ranked[0];
-  const region = regionOf(selected); // the map always shows the selected place
-  const originHere = origin && onMap(origin, region);
+  // Null when there is no starting point, or it is not near a road we have.
+  const routes = useMemo(() => origin && roads.graph && routesFrom(roads.graph, origin), [origin, roads.graph]);
+  const trips = useMemo(() => routes && new Map(PLACES.map((p) => [p.id, { ...routes(END(p)), place: p }])), [routes]);
+  const ranked = useMemo(() => {
+    const kmTo = trips ? (p) => trips.get(p.id).km : origin && ((p) => distanceKm(origin, p));
+    return rankPlaces(PLACES, { kmTo, sort: origin ? sort : 'best', month, type });
+  }, [trips, origin, sort, month, type]);
 
-  // Any change of starting point or order goes back to the top place.
-  const resetAnd = (fn) => (value) => {
-    fn(value);
-    setPickedId(null);
+  const open = pickedId === null ? null : ranked.find((p) => p.id === pickedId) ?? ranked[0];
+  const trip = (open && trips?.get(open.id)) ?? null;
+  const region = shownRegion ?? regionOf(open ?? ranked[0]);
+  const focus = useMemo(() => ({
+    key: open && [open.id, origin && originName, trip ? 'road' : 'place'].join(),
+    box: trip ? boxAround([...trip.path(), trip.place].map(toWorld)) : regionOf(open ?? PLACES[0]).box,
+  }), [open, origin, originName, trip]);
+
+  const wayTo = (p) => {
+    if (p.km === null) return null;
+    return trips ? `${formatKm(p.km)} by road · ${formatDrive(trips.get(p.id).minutes)}` : `${formatKm(p.km)} in a straight line`;
   };
-  const showCard = () => {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    card.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  const badgeFor = (p) => {
+    if (origin && p.rank === 1) return sort === 'best' ? 'Best pick for you' : `Nearest to ${originName}`;
+    return null;
   };
-  const chooseFromList = (id) => {
+
+  const select = (id) => {
     setPickedId(id);
-    showCard(); // the card can be far from the list
+    setShownRegion(null);
   };
-  const chooseFromMap = (id) => {
-    setPickedId(id);
-    if (window.matchMedia(PHONE).matches) showCard(); // there the map and card fit on screen together
+  // Any change of starting point, order or filter goes back to the top place.
+  const restart = () => select(undefined);
+  const start = (id) => {
+    restart();
+    setTownId(TOWNS.some((t) => t.id === id) ? id : null);
+    if (id === 'me') {
+      if (!found) locate();
+    } else if (!id) clear();
+  };
+  const locateFrom = (id, onAnswer) => {
+    select(id); // a row asking for the road keeps its place open
+    setTownId(null);
+    locate(onAnswer);
+  };
+  const pickOnMap = (id) => {
+    select(id);
+    setReveal({ id });
+  };
+  const closeExplore = () => {
+    setExploring(null);
+    if (open && open.id !== exploring.from) setReveal({ id: open.id });
   };
 
-  // Every half has every type of place (tested), so there is always a first one.
-  const firstIn = (list, half) => list.find((p) => regionOf(p).id === half.id).id;
-  const showRegion = (half) => {
-    if (half.id !== region.id) setPickedId(firstIn(ranked, half));
+  const stage = {
+    chart, graph: roads.graph, places: ranked, selectedId: open?.id ?? null, origin, originName, trip, focus, region,
+    label: trip ? `Map with the road from ${originName === 'you' ? 'your location' : originName} to ${open.name}` : 'Map of Goa',
+    notice: NOTICE[status],
+    onRegion: setShownRegion,
+    onLocate: () => start('me'),
   };
-  const chooseType = (id) => {
-    setType(id);
-    if (pickedId) setPickedId(firstIn(rankPlaces(PLACES, { ...order, type: id }), region)); // stay on the half they chose
-  };
+  const finding = status === 'finding';
 
   return (
     <>
@@ -79,16 +122,24 @@ export default function GoaMap({ intro, charts }) {
         <LocationPanel
           status={status}
           position={position}
-          townId={town?.id ?? ''}
-          onTown={resetAnd(setTownId)}
-          onLocate={resetAnd(locate)}
-          onClear={resetAnd(clear)}
+          startId={town?.id ?? (found ? 'me' : '')}
+          onStart={start}
+          onLocate={() => start('me')}
         />
       </div>
 
       <div className={s.filters} role="group" aria-label="Filter places">
         {FILTERS.map((f) => (
-          <button key={f.label} type="button" className={s.chip} aria-pressed={f.id === type} onClick={() => chooseType(f.id)}>
+          <button
+            key={f.label}
+            type="button"
+            className={s.chip}
+            aria-pressed={f.id === type}
+            onClick={() => {
+              setType(f.id);
+              restart();
+            }}
+          >
             <span className={s.chipDot} style={{ background: f.id ? TONE[f.id] : 'var(--yellow)' }} aria-hidden="true" />
             {f.id ? f.label : <span>All<span className={s.wideOnly}> places</span></span>}
           </button>
@@ -97,37 +148,11 @@ export default function GoaMap({ intro, charts }) {
       <p className="sr-only" aria-live="polite">{`${ranked.length} places shown`}</p>
 
       <div className={s.columns}>
-        <div className={s.mapColumn}>
-          <section className={s.map} aria-label={`Map of ${region.label} Goa`}>
-            <div className={s.regions} role="group" aria-label="Part of Goa">
-              {Object.values(REGIONS).map((r) => (
-                <button key={r.id} type="button" className={s.region} aria-pressed={r.id === region.id} onClick={() => showRegion(r)}>
-                  {r.label}<span className={s.wideOnly}> Goa</span>
-                </button>
-              ))}
-            </div>
-            <div className={s.mapLayer}>
-              {charts[region.id]}
-              {originHere && <Rings origin={origin} region={region} />}
-              {ranked.filter((p) => regionOf(p).id === region.id).map((p) => (
-                <Pin key={p.id} place={p} selected={p.id === selected.id} onPick={() => chooseFromMap(p.id)} />
-              ))}
-              {originHere && (
-                <span className={s.you} style={toPercent(origin, region)} aria-hidden="true">
-                  <span className={s.youTag}>{usesTown ? town.label : 'You'}</span>
-                </span>
-              )}
-              {origin && !originHere && <EdgeMarker point={origin} region={region} town={usesTown ? town.label : null} />}
-            </div>
-          </section>
-          <p className={s.mapNote}>
-            {origin && `${originHere ? 'Rings mark 10, 20 and 30 km. ' : ''}Distances are straight lines; the drive is longer. `}
-            Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span></a>
-          </p>
-          <div ref={card} className={s.cardAnchor} aria-live="polite">
-            <PlaceCard place={selected} badge={badgeFor(selected, origin && originName, sort)} originName={originName} month={month} />
-          </div>
-        </div>
+        <MapStage layout={still ? 'small' : 'desktop'} {...stage} onPick={pickOnMap}>
+          <button type="button" className={s.exploreOpen} onClick={() => setExploring({ from: open?.id })}>
+            <Icon name="expand" />Explore map
+          </button>
+        </MapStage>
 
         <section className={s.list} aria-labelledby="map-list-title">
           <div className={s.listHead}>
@@ -136,107 +161,52 @@ export default function GoaMap({ intro, charts }) {
             </h2>
             {origin && (
               <div className={s.sorts} role="group" aria-label="Order">
-                <button type="button" className={s.sort} aria-pressed={sort === 'best'} onClick={() => resetAnd(setSort)('best')}>Best</button>
-                <button type="button" className={s.sort} aria-pressed={sort === 'near'} onClick={() => resetAnd(setSort)('near')}>Nearest</button>
+                {[['best', 'Best'], ['near', 'Nearest']].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={s.sort}
+                    aria-pressed={sort === id}
+                    onClick={() => {
+                      setSort(id);
+                      restart();
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
           <p className={s.listNote}>
-            {!origin ? 'Share your location to sort these by distance.'
-              : sort === 'best' ? 'DayOut picks in season, closest at the top.' : 'Every place, closest at the top.'}
+            {!origin ? 'Share your location or choose a starting place to see the road there.'
+              : `${sort === 'best' ? 'DayOut picks first' : 'Every place'}, closest ${trips ? 'by road ' : ''}at the top.`}
           </p>
-          <ol className={s.rows}>
-            {ranked.map((p) => (
-              <li key={p.id}>
-                <button type="button" className={s.row} aria-pressed={p.id === selected.id} onClick={() => chooseFromList(p.id)}>
-                  <span className={s.rank} style={{ background: TONE[p.type] }} aria-hidden="true">{p.rank}</span>
-                  <span className={s.rowText}>
-                    <span className={s.rowName}>{p.name}</span>
-                    <span className={s.rowMeta}>{[p.pick && 'DayOut pick', p.type, seasonLabel(p.season)].filter(Boolean).join(' · ')}</span>
-                    <span className={s.coord}>{formatCoord(p)}</span>
-                  </span>
-                  {p.km !== null && <span className={s.km}>{formatKm(p.km)}</span>}
-                </button>
-              </li>
-            ))}
-          </ol>
+          <PlaceList
+            places={ranked}
+            openId={open?.id ?? null}
+            reveal={reveal}
+            wayTo={wayTo}
+            badgeFor={badgeFor}
+            originName={originName}
+            month={month}
+            finding={finding}
+            problem={finding ? null : NOTICE[status]}
+            onToggle={(id) => select(id === open?.id ? null : id)}
+            onLocate={locateFrom}
+          />
+          <p className={s.listNote}>
+            {origin && !trips
+              ? 'Distances are straight lines; the drive is longer. '
+              : 'Distances and times are estimates on main roads. Traffic is not included. '}
+            Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span></a>.
+          </p>
         </section>
       </div>
+
+      {exploring && (
+        <MapExplore stage={stage} places={ranked} selectedId={open?.id ?? null} wayTo={wayTo} originName={originName} onSelect={select} onClose={closeExplore} />
+      )}
     </>
-  );
-}
-
-function badgeFor(place, originName, sort) {
-  if (originName && place.rank === 1) return sort === 'best' ? 'Best pick for you' : `Nearest to ${originName}`;
-  return place.pick ? 'DayOut pick' : null;
-}
-
-function Rings({ origin, region }) {
-  const { x, y } = toMap(origin, region);
-  return (
-    <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} className={s.chart} aria-hidden="true" focusable="false">
-      {RINGS_KM.map((km) => <circle key={km} cx={x} cy={y} r={km * unitsPerKm(region)} className={s.ring} />)}
-    </svg>
-  );
-}
-
-function EdgeMarker({ point, region, town }) {
-  const { left, top, angle, labelLeft } = edgeArrow(point, region);
-  return (
-    <span className={`${s.edge} ${labelLeft ? s.edgeFlip : ''}`} style={{ left, top }} aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${angle}deg)` }}>
-        <path d="M12 21V3M5 10l7-7 7 7" />
-      </svg>
-      <span className={`${s.edgeTag} ${town ? s.wideOnly : ''}`}>{town ?? 'You'}</span>
-    </span>
-  );
-}
-
-function Pin({ place, selected, onPick }) {
-  return (
-    <button
-      type="button"
-      className={`${s.pin} ${s[`label_${place.label}`]} ${place.tight ? s.tight : ''}`}
-      style={{ ...toPercent(place, regionOf(place)), '--tone': TONE[place.type] }}
-      aria-pressed={selected}
-      aria-label={[place.name, place.type, place.km !== null && formatKm(place.km)].filter(Boolean).join(', ')}
-      onClick={onPick}
-    >
-      <span className={s.pinDot} aria-hidden="true">{place.rank}</span>
-      <span className={s.pinName} aria-hidden="true">{place.name}</span>
-    </button>
-  );
-}
-
-function PlaceCard({ place, badge, originName, month }) {
-  const season = !place.season ? 'Good all year'
-    : month === null ? `Best ${seasonLabel(place.season)}`
-      : inSeason(place.season, month) ? `In season now (${seasonLabel(place.season)})`
-        : `Out of season now, best ${seasonLabel(place.season)}`;
-  const why = [place.pick && badge !== 'DayOut pick' && 'DayOut pick', season, place.km !== null && `${formatKm(place.km).replace(' ', '\u00a0')} from ${originName}`];
-
-  return (
-    <article className={s.card}>
-      <div className={s.photo} style={{ '--tone': TONE[place.type] }}>
-        {place.img
-          ? <Image src={place.img} alt={place.alt} fill sizes="(max-width: 600px) 120px, 330px" loading="eager" fetchPriority="high" className={s.photoImg} />
-          : <span className={s.postmark} aria-hidden="true">{place.type}<span>{formatCoord(place)}</span></span>}
-      </div>
-      <div className={s.cardText}>
-        {badge && <p className={s.badge}>{badge}</p>}
-        <h2 className={s.cardTitle}>{place.name}</h2>
-        <p className={s.blurb}>{place.blurb}</p>
-        <p className={s.why}>{why.filter(Boolean).join(' · ')}</p>
-        <p className={s.coord}>{formatCoord(place)}</p>
-      </div>
-      <div className={s.actions}>
-        <a href={whatsappLink(CONTACT.phone, `Hi DayOut, I'd like to visit ${place.name} in Goa.`)} target="_blank" rel="noopener noreferrer" className={`${c.pill} ${c.pillDark}`}>
-          Plan this on WhatsApp<span className="sr-only"> (opens in a new tab)</span>
-        </a>
-        <a href={directionsUrl(place)} target="_blank" rel="noopener noreferrer" className={s.directions}>
-          Get directions<span className="sr-only"> to {place.name} (opens in a new tab)</span>
-        </a>
-      </div>
-    </article>
   );
 }
