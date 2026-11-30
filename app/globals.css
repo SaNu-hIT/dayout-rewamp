@@ -132,6 +132,9 @@
   --south-mist: #BFD8D5;     /* on --sea-deep, 9:1 */
   --south-faint: #8FB3AF;    /* labels on --sea-deep, 6:1 */
   --south-hill: #DDD0B4;
+  --map-road-major: #A3854A;
+  --map-road-mid: #D3BD8C;   /* small roads are --postcard */
+  --map-town: #5A4A2E;       /* town names on --swell-sand, 6.9:1 */
   --ticket-seam: #D9CFB8;
   --ticket-rule: #E6DDC8;
   --trail-dash: #CFC4AE;

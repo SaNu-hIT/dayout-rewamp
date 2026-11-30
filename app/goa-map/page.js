@@ -7,7 +7,7 @@ import { SiteFooter, SiteHeader } from '@/components/site/SiteChrome';
 import c from '@/components/site/site.module.css';
 import s from '@/components/map/map.module.css';
 
-const DESCRIPTION = 'A map of the best places in North and South Goa, picked by DayOut: beaches, forts, falls and forests, with how far each is from you and the exact point to drive to.';
+const DESCRIPTION = 'A map of the best places in North and South Goa, picked by DayOut: beaches, forts, falls and forests, with the road from you to each and how long the drive takes.';
 
 export const metadata = {
   title: 'Goa Map: Best Places Near You',
@@ -27,13 +27,13 @@ export default function GoaMapPage() {
       <SiteHeader current={ROUTES.map} />
       <main className={`${c.wrap} ${s.main}`}>
         <GoaMap
-          charts={{ north: <MapChart region="north" />, south: <MapChart region="south" /> }}
+          chart={<MapChart />}
           intro={(
             <>
               <p className={s.eyebrow}>Goa · {PLACES.length} places picked by DayOut</p>
               <h1 className={s.title}>Best places near you</h1>
               <p className={s.lead}>
-                Share your location and see which spot to visit first, how far it is, and the exact point to drive to.
+                Share your location and see which spot to visit first, the road there, and how long the drive takes.
               </p>
             </>
           )}

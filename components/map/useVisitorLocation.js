@@ -15,17 +15,18 @@ export function useVisitorLocation() {
   const [state, setState] = useState({ status: 'ask', position: null });
   const inFlight = useRef(false);
 
-  const finish = (next) => {
-    inFlight.current = false;
-    setState(next);
-  };
-
-  const locate = () => {
+  /** `onAnswer` runs just before the answer changes the page. */
+  const locate = (onAnswer) => {
     if (inFlight.current) return; // a second tap while finding asks nothing
     if (!navigator.geolocation) {
       setState({ status: 'failed', position: null });
       return;
     }
+    const finish = (next) => {
+      inFlight.current = false;
+      onAnswer?.();
+      setState(next);
+    };
     inFlight.current = true;
     setState({ status: 'finding', position: null });
     navigator.geolocation.getCurrentPosition(
