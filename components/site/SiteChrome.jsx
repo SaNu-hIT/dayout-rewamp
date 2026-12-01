@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CONTACT, ROUTES } from '@/data/swell';
 import { whatsappLink } from '@/lib/waves';
 import ChatIcon from '@/components/swell/ChatIcon';
+import LogoMark from './LogoMark';
 import MobileMenu from './MobileMenu';
 import { MAIN_NAV } from './nav';
 import c from './site.module.css';
@@ -10,11 +11,11 @@ import c from './site.module.css';
 const WHATSAPP = whatsappLink(CONTACT.phone, "Hi DayOut, I'd like to plan a trip.");
 export const TEL = `tel:${CONTACT.phone.replace(/\s/g, '')}`;
 
-/** "DayOut" wordmark for the header and footer, linking home. */
+/** DayOut Holidays logo for the header and footer, linking home. */
 export function Logo({ className = '' }) {
   return (
     <Link href="/" className={`${c.logo} ${className}`} aria-label="DayOut Holidays home">
-      <span>Day<span className={c.accent}>Out</span></span>
+      <LogoMark />
     </Link>
   );
 }

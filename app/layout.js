@@ -34,16 +34,6 @@ export const metadata = {
     },
   },
 
-  icons: {
-    icon: [
-      { url: '/favicon.ico', sizes: '48x48' },
-      { url: '/favicon.ico', sizes: '32x32' },
-      { url: '/favicon.ico', sizes: '16x16' },
-    ],
-    apple: '/favicon.ico',
-    shortcut: '/favicon.ico',
-  },
-
   verification: {
     // google: 'your-google-search-console-token',
   },

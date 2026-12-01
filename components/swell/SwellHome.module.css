@@ -14,12 +14,7 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  font-size: var(--fs-h3);
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  color: var(--text);
 }
-.accent { color: var(--yellow); }
 
 .tools { display: flex; align-items: center; gap: 12px; }
 

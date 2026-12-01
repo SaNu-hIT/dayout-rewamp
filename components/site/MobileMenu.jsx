@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { CONTACT } from '@/data/swell';
 import { whatsappLink } from '@/lib/waves';
+import LogoMark from './LogoMark';
 import { MAIN_NAV } from './nav';
 import m from './menu.module.css';
 
@@ -26,7 +27,7 @@ export default function MobileMenu({ current, className = '' }) {
       </button>
       <div id={MENU_ID} popover="auto" className={m.sheet}>
         <div className={m.top}>
-          <span className={m.brand}>Day<span className={m.accent}>Out</span></span>
+          <LogoMark alt="DayOut Holidays" />
           <button type="button" popoverTarget={MENU_ID} popoverTargetAction="hide" className={m.close}>
             <span aria-hidden="true">×</span>
             <span className="sr-only">Close menu</span>

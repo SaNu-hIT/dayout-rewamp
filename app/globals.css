@@ -41,6 +41,7 @@
 
   --space-section: clamp(72px, 10vw, 120px);
   --gutter: 24px;
+  --logo-h: 44px;
   --rail-gutter: 96px;     /* room for the fixed day rail on desktop */
   --radius-card: 20px;
   --radius-pill: 999px;

@@ -66,11 +66,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: var(--fs-h3);
-  font-weight: 800;
-  letter-spacing: -0.5px;
 }
-.accent { color: var(--yellow); }
 .nav { display: flex; gap: 28px; font-size: var(--fs-small); }
 .nav a { min-height: 44px; display: inline-flex; align-items: center; }
 .nav a:hover,
@@ -159,7 +155,7 @@
 .footCol address { font-style: normal; max-width: 320px; margin-bottom: 8px; }
 .footCol a { min-height: 32px; display: inline-flex; align-items: center; }
 .footCol a:hover { color: var(--yellow); }
-.footLogo { color: var(--foam); margin-bottom: 12px; }
+.footLogo { margin-bottom: 12px; }
 .footHead { margin-bottom: 10px; font-size: var(--fs-micro); color: var(--south-faint); }
 .fine {
   display: flex;
