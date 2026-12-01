@@ -1,4 +1,4 @@
-import { ROUTES } from '@/data/swell';
+import { CONTACT, ROUTES } from '@/data/swell';
 import LegalPage from '@/components/site/LegalPage';
 
 export const metadata = {
@@ -9,9 +9,9 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage current={ROUTES.privacy} eyebrow="Your data · how we use it" title="Privacy Policy" updated="June 2026">
+    <LegalPage current={ROUTES.privacy} eyebrow="Your data · how we use it" title="Privacy Policy" updated="December 2026">
       <h2>1. Who We Are</h2>
-      <p>DayOut Holidays (“DayOut”, “we”, “our”, “us”) operates the website <strong>dayoutholidays.com</strong> and provides travel planning services for Goa, India. We are based in Rajakumary, Kerala 685619. Contact: dayoutholidays@gmail.com | +91 8848965352.</p>
+      <p>DayOut Holidays (“DayOut”, “we”, “our”, “us”) operates the website <strong>dayoutholidays.com</strong> and provides travel planning services for Goa, India. We are based at {CONTACT.address}, Kerala. Contact: dayoutholidays@gmail.com | +91 8848965352.</p>
 
       <h2>2. Information We Collect</h2>
       <p>We collect information you voluntarily provide when you fill out an enquiry form, contact us, or subscribe to our newsletter. This includes:</p>
