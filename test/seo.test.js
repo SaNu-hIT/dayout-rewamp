@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { BUSINESS, GOOGLE_REVIEWS, OPENING_HOURS, SITE_URL } from '../data/business.js';
 import { EXPERIENCES } from '../data/experiences.js';
 import * as SEO from '../data/seo.js';
+import { CONTACT } from '../data/swell.js';
 import { relatedPackages } from '../lib/packages.js';
 import { businessSchema, jsonLd, packageMeta, pageMeta, websiteSchema } from '../lib/seo.js';
 import nextConfig from '../next.config.mjs';
@@ -74,6 +75,13 @@ test('opening hours cover each day once, and search reads what visitors read', (
     assert.equal(OPENING_HOURS[i].time, h.opens === h.closes ? 'Closed' : `${clock(h.opens)} – ${clock(h.closes)}`);
   });
   assert.deepEqual(OPENING_HOURS.map((h) => [h.days, h.time]), [['Mon – Sat', '10:30 am – 7:30 pm'], ['Sunday', 'Closed']]);
+});
+
+test('the privacy page gives the office address, which has the postcode search reads', () => {
+  const page = readFileSync(new URL('../app/privacy/page.js', import.meta.url), 'utf8');
+  assert.match(page, /We are based at \{CONTACT\.address\}/);
+  assert.doesNotMatch(page, /\b6\d{5}\b/, 'no postcode typed by hand');
+  assert.ok(CONTACT.address.endsWith(BUSINESS.postalCode));
 });
 
 test('websiteSchema names the site at its root', () => {
