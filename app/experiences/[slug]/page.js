@@ -1,15 +1,16 @@
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { SITE_URL } from '@/data/business';
 import { EXPERIENCES } from '@/data/experiences';
 import { CONTACT, ROUTES } from '@/data/swell';
+import { relatedPackages } from '@/lib/packages';
+import { jsonLd, packageMeta } from '@/lib/seo';
 import { whatsappLink } from '@/lib/waves';
 import ChatIcon from '@/components/swell/ChatIcon';
 import { SiteCta, SiteFooter, SiteHeader, SiteHero } from '@/components/site/SiteChrome';
 import c from '@/components/site/site.module.css';
 import s from './page.module.css';
-
-const BASE_URL = 'https://dayoutholidays.com';
 
 export async function generateStaticParams() {
   return EXPERIENCES.map((exp) => ({ slug: exp.slug }));
@@ -24,49 +25,32 @@ export async function generateMetadata({ params }) {
   const exp = await findExperience(params);
   if (!exp) return { title: 'Package not found' };
 
-  const title = `${exp.title} – Goa`;
-  return {
-    title,
-    description: exp.desc,
-    alternates: { canonical: `${BASE_URL}/experiences/${exp.slug}` },
-    openGraph: {
-      title,
-      description: exp.desc,
-      url: `${BASE_URL}/experiences/${exp.slug}`,
-      type: 'article',
-      images: [{ url: exp.img, width: 1200, height: 630, alt: exp.alt }],
-    },
-    twitter: { card: 'summary_large_image', title, description: exp.desc, images: [exp.img] },
-  };
+  return packageMeta(exp);
 }
 
 export default async function ExperienceDetail({ params }) {
   const exp = await findExperience(params);
   if (!exp) notFound();
 
-  // Same kind of trip first, then the rest, three in all.
-  const others = EXPERIENCES.filter((e) => e.slug !== exp.slug);
-  const more = [...others.filter((e) => e.type === exp.type), ...others.filter((e) => e.type !== exp.type)].slice(0, 3);
-  const url = `${BASE_URL}/experiences/${exp.slug}`;
+  const more = relatedPackages(EXPERIENCES, exp.slug);
+  const url = `${SITE_URL}/experiences/${exp.slug}`;
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL },
-      { '@type': 'ListItem', position: 2, name: 'South India', item: `${BASE_URL}${ROUTES.south}` },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+      { '@type': 'ListItem', position: 2, name: 'South India', item: `${SITE_URL}${ROUTES.south}` },
       { '@type': 'ListItem', position: 3, name: exp.title, item: url },
     ],
   };
-  // Escape "<" so the JSON can never close the script tag early.
-  const schemaJson = JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c');
 
   const enquire = whatsappLink(CONTACT.phone, `Hi DayOut, I'm interested in the ${exp.title} (${exp.duration}, ${exp.price}/${exp.unit}).`);
   const share = `https://wa.me/?text=${encodeURIComponent(`${exp.title} with DayOut Holidays: ${url}`)}`;
 
   return (
     <div className={c.page}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: schemaJson }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }} />
       <SiteHeader />
       <main>
         <SiteHero eyebrow={`${exp.badge} · ${exp.location}`} title={exp.title} lead={exp.desc} img={exp.img} alt={exp.alt} size="short">

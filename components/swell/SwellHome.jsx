@@ -1,5 +1,6 @@
 import { CONTACT, WAVES } from '@/data/swell';
 import { MainNav } from '@/components/site/SiteChrome';
+import LogoMark from '@/components/site/LogoMark';
 import MobileMenu from '@/components/site/MobileMenu';
 import { TILE, waveEdge, wavePath, crestMask, whatsappLink } from '@/lib/waves';
 import Shore from './Shore';
@@ -27,9 +28,8 @@ export default function SwellHome() {
   return (
     <div className={s.page}>
       <header className={h.header}>
-        {/* Same logo as every page header: the "DayOut" wordmark. */}
         <a href="#top" className={h.logo} aria-label="DayOut Holidays home">
-          <span>Day<span className={h.accent}>Out</span></span>
+          <LogoMark />
         </a>
         <MainNav current="/" />
         <div className={h.tools}>

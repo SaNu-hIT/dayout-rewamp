@@ -208,6 +208,7 @@
 .stories { display: flex; flex-wrap: wrap; gap: 56px; }
 .storiesHead { flex: 1 1 360px; display: flex; flex-direction: column; gap: 14px; }
 .rating { margin-top: 8px; display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--muted); }
+.rating a { text-decoration: underline; text-underline-offset: 3px; }
 .stars { color: var(--yellow); font-size: 18px; }
 .shell .stars, .postcard .stars { color: var(--sun-ink); }
 .chat {

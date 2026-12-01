@@ -1,20 +1,20 @@
 import Link from 'next/link';
 import { MainNav } from '@/components/site/SiteChrome';
+import LogoMark from '@/components/site/LogoMark';
 import MobileMenu from '@/components/site/MobileMenu';
 import r from './region.module.css';
 import c from './chrome.module.css';
 
 /**
- * Header for a region page: the site wordmark, the main menu,
+ * Header for a region page: the site logo, the main menu,
  * a boarding "gate" tag and the plan CTA. `current` is this page's href.
  */
 export default function RegionHeader({ current, gate, planHref }) {
   return (
     <header className={c.header}>
       <div className={c.bar}>
-        {/* Same wordmark as the home page. */}
         <Link href="/" className={c.logo} aria-label="DayOut Holidays home">
-          <span>Day<span className={c.accent}>Out</span></span>
+          <LogoMark />
         </Link>
         <MainNav current={current} />
         <div className={c.tools}>

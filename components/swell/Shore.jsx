@@ -20,7 +20,7 @@ export default function Shore({ whatsapp }) {
       <div className={c.copy}>
         <span className={s.chip}>Wave 1 of 5 · From Kochi, all of India</span>
         <h1 className={c.title}>Catch the next wave.</h1>
-        <p className={c.lead}>Kerala to Kashmir, one swell at a time. Every scroll rolls a new page in over the last.</p>
+        <p className={c.lead}>Tour packages from Kochi to Goa, Kerala, Kashmir and Ladakh, one swell at a time. Every scroll rolls a new page in over the last.</p>
         <div className={c.ctas}>
           <a href="#choose" className={s.pill}>Plan my trip</a>
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={s.ghost}>

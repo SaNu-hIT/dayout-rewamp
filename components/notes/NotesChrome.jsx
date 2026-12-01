@@ -3,6 +3,7 @@ import { CONTACT, ROUTES } from '@/data/swell';
 import { whatsappLink } from '@/lib/waves';
 import ChatIcon from '@/components/swell/ChatIcon';
 import { MainNav } from '@/components/site/SiteChrome';
+import LogoMark from '@/components/site/LogoMark';
 import MobileMenu from '@/components/site/MobileMenu';
 import s from './notes.module.css';
 
@@ -13,7 +14,7 @@ export function NotesHeader({ current = false }) {
     <header className={s.header}>
       <div className={`${s.wrap} ${s.bar}`}>
         <Link href="/" className={s.logo} aria-label="DayOut Holidays home">
-          <span>Day<span className={s.accent}>Out</span></span>
+          <LogoMark />
         </Link>
         <MainNav current={here} />
         <div className={s.tools}>
