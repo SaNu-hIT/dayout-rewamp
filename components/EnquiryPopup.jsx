@@ -3,11 +3,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { submitLead } from '@/app/actions';
-import { shouldShowPopup, suppressUntil } from '@/lib/popup';
+import { hasReadEnough, shouldShowPopup, SMALL_SCREEN, suppressUntil } from '@/lib/popup';
 import styles from './EnquiryPopup.module.css';
 
 const STORAGE_KEY = 'dayout_enquiry_ts';
 const OPEN_DELAY_MS = 1800;
+
+// `:is()` skips selectors a browser does not know.
+const OPEN_LAYER = ':is(dialog[open], :popover-open)';
+const FIELD = 'input, select, textarea';
+
+/** Whether the visitor is in the menu or another dialog, or filling in a field. */
+function isBusy() {
+  return Boolean(document.querySelector(OPEN_LAYER) || document.activeElement?.matches(FIELD));
+}
 
 function readStored() {
   try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
@@ -18,8 +27,9 @@ function store(value) {
 }
 
 /**
- * Timed enquiry form, built on the native modal <dialog>: the browser handles
- * Esc, keeps focus inside, makes the page behind inert, and returns focus on close.
+ * Enquiry form that opens on a timer, or after some reading on small screens. Built on the
+ * native modal <dialog>: the browser handles Esc, keeps focus inside, makes the page behind
+ * inert, and returns focus on close.
  */
 export default function EnquiryPopup() {
   const pathname = usePathname();
@@ -31,11 +41,25 @@ export default function EnquiryPopup() {
 
   useEffect(() => {
     if (!shouldShowPopup(pathname, readStored(), Date.now())) return;
-    const timer = setTimeout(() => {
+    const show = () => {
       setOpen(true);
       store(suppressUntil(Date.now()));
-    }, OPEN_DELAY_MS);
-    return () => clearTimeout(timer);
+    };
+
+    if (!window.matchMedia(SMALL_SCREEN).matches) {
+      const timer = setTimeout(show, OPEN_DELAY_MS);
+      return () => clearTimeout(timer);
+    }
+
+    const start = performance.now();
+    const onScroll = () => {
+      const visit = { msOnPage: performance.now() - start, scrollY: window.scrollY, screenHeight: window.innerHeight };
+      if (!hasReadEnough(visit) || isBusy()) return;
+      window.removeEventListener('scroll', onScroll);
+      show();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [pathname]);
 
   useEffect(() => {
