@@ -1,3 +1,4 @@
+import { OPENING_HOURS } from '@/data/business';
 import { CONTACT_META } from '@/data/seo';
 import { CONTACT, ROUTES } from '@/data/swell';
 import { pageMeta } from '@/lib/seo';
@@ -9,11 +10,6 @@ import ContactForm from './ContactForm';
 import s from './page.module.css';
 
 export const metadata = pageMeta(CONTACT_META);
-
-const HOURS = [
-  { days: 'Mon – Sat', time: '9 am – 8 pm' },
-  { days: 'Sunday', time: '10 am – 6 pm' },
-];
 
 export default function ContactPage() {
   return (
@@ -60,7 +56,7 @@ export default function ContactPage() {
                   <dt className={`${c.mono} ${s.detailLabel}`}>Hours</dt>
                   <dd>
                     <ul className={s.hours}>
-                      {HOURS.map((h) => (
+                      {OPENING_HOURS.map((h) => (
                         <li key={h.days}><span>{h.days}</span><span>{h.time}</span></li>
                       ))}
                     </ul>

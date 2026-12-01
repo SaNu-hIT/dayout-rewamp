@@ -1,6 +1,6 @@
 import { CONTACT } from './swell.js';
 
-// One source for the facts search engines read. Address and position match the Google listing.
+// One source for the facts search engines read. Address, position and hours match the Google listing.
 export const SITE_URL = 'https://dayoutholidays.com';
 
 export const BUSINESS = {
@@ -22,3 +22,13 @@ export const GOOGLE_REVIEWS = {
   count: 905,
   url: 'https://www.google.com/maps?cid=514669578044725318',
 };
+
+// `days` and `time` are what visitors read; the rest is the same thing for search engines.
+export const OPENING_HOURS = [
+  {
+    days: 'Mon – Sat', time: '10:30 am – 7:30 pm',
+    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '10:30', closes: '19:30',
+  },
+  // Google reads 00:00 to 00:00 as closed all day.
+  { days: 'Sunday', time: 'Closed', dayOfWeek: ['Sunday'], opens: '00:00', closes: '00:00' },
+];
