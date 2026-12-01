@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { GOOGLE_REVIEWS } from '@/data/business';
 import { REVIEWS, STATS } from '@/data/region';
 import { ROUTES } from '@/data/swell';
 import r from './region.module.css';
@@ -81,7 +82,12 @@ export function Stories({ eyebrow, theme }) {
         <div className={r.storiesHead}>
           <p className={r.eyebrow}>{eyebrow}</p>
           <h2 id="stories-title" className={r.h2}>50,000 travellers. Our inbox remembers.</h2>
-          <p className={r.rating}><span className={r.stars} aria-hidden="true">★★★★★</span>Rated 4.9 out of 5 by our travellers</p>
+          <p className={r.rating}>
+            <span className={r.stars} aria-hidden="true">★★★★★</span>
+            <a href={GOOGLE_REVIEWS.url} target="_blank" rel="noopener noreferrer">
+              {GOOGLE_REVIEWS.rating} out of 5 from {GOOGLE_REVIEWS.count} Google reviews<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
         </div>
         <ul className={r.chat}>
           {REVIEWS.map((rv) => (

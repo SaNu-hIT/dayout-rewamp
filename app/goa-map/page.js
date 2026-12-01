@@ -1,25 +1,15 @@
 import Link from 'next/link';
 import { PLACES } from '@/data/goa-places';
+import { MAP_META } from '@/data/seo';
 import { ROUTES } from '@/data/swell';
+import { pageMeta } from '@/lib/seo';
 import GoaMap from '@/components/map/GoaMap';
 import MapChart from '@/components/map/MapChart';
 import { SiteFooter, SiteHeader } from '@/components/site/SiteChrome';
 import c from '@/components/site/site.module.css';
 import s from '@/components/map/map.module.css';
 
-const DESCRIPTION = 'A map of the best places in North and South Goa, picked by DayOut: beaches, forts, falls and forests, with the road from you to each and how long the drive takes.';
-
-export const metadata = {
-  title: 'Goa Map: Best Places Near You',
-  description: DESCRIPTION,
-  alternates: { canonical: ROUTES.map },
-  openGraph: {
-    title: 'Goa map: best places near you | DayOut Holidays',
-    description: DESCRIPTION,
-    url: ROUTES.map,
-    images: [{ url: '/images/hero-bg.jpg', width: 1200, height: 630, alt: 'Sunset over a beach lined with water villas' }],
-  },
-};
+export const metadata = pageMeta(MAP_META);
 
 export default function GoaMapPage() {
   return (

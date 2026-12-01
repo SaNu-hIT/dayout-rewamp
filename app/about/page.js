@@ -1,22 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { ABOUT_META } from '@/data/seo';
 import { HALVES, ROUTES } from '@/data/swell';
+import { pageMeta } from '@/lib/seo';
 import { SiteCta, SiteFooter, SiteHeader, SiteHero } from '@/components/site/SiteChrome';
 import c from '@/components/site/site.module.css';
 import s from './page.module.css';
 
-export const metadata = {
-  title: 'About Us',
-  description:
-    'DayOut Holidays is a Kochi travel company planning trips across India, from Himalayan passes in the north to beaches and backwaters in the south.',
-  alternates: { canonical: 'https://dayoutholidays.com/about' },
-  openGraph: {
-    title: 'About DayOut Holidays – Trips across India from Kochi',
-    description: 'Meet the Kochi team behind DayOut and how we plan trips across North and South India.',
-    url: 'https://dayoutholidays.com/about',
-    images: [{ url: '/images/swell/kochi.jpg', width: 1200, height: 630, alt: 'Chinese fishing nets at Fort Kochi' }],
-  },
-};
+export const metadata = pageMeta(ABOUT_META);
 
 const VALUES = [
   { n: '01', title: 'Local first', text: 'We work with guides, drivers and hosts who live where you are going, so you see the place as they do.' },

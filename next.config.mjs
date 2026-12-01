@@ -3,6 +3,17 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
+  async redirects() {
+    return [
+      // One address per page: www sends everything to the bare domain.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.dayoutholidays.com' }],
+        destination: 'https://dayoutholidays.com/:path*',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

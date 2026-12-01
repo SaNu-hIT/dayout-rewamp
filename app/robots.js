@@ -1,3 +1,5 @@
+import { SITE_URL } from '@/data/business';
+
 export default function robots() {
   return {
     rules: [
@@ -7,6 +9,6 @@ export default function robots() {
         disallow: ['/api/'],
       },
     ],
-    sitemap: 'https://dayoutholidays.com/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
