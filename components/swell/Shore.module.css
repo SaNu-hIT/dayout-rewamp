@@ -1,14 +1,22 @@
 .body { background: var(--sea-deep); }
 
+/* Zoom and focus match ZOOM and FOCUS_Y in lib/sea.js, so the moving sea starts exactly on the photo. */
 .photo {
   object-fit: cover;
   object-position: center 60%;
-  animation: drift 24s ease-in-out infinite alternate;
+  transform: scale(calc(1 / 0.94));
+  transform-origin: 50% 60%;
 }
-@keyframes drift {
-  from { transform: scale(1.1) rotate(-1deg); }
-  to { transform: scale(1.02) rotate(1deg); }
+
+.sea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--transition);
 }
+.moving { opacity: 1; }
 
 .scrim {
   position: absolute;
@@ -45,10 +53,17 @@
   flex-wrap: wrap;
 }
 
-.cue {
+.foot {
   position: absolute;
   left: var(--swell-edge);
-  bottom: 150px;
+  bottom: 136px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.cue {
   font-size: var(--fs-micro);
   display: flex;
   align-items: center;
@@ -56,12 +71,24 @@
 }
 .cueGlyph { width: 28px; height: 12px; color: var(--yellow); }
 
+.motion {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ghost-line);
+  border-radius: var(--radius-pill);
+  background: var(--chip-sea);
+  color: var(--foam);
+  transition: border-color var(--transition), color var(--transition);
+}
+.motion:hover { border-color: var(--yellow); color: var(--yellow); }
+.motion:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
 @media (max-width: 900px) {
   .copy { left: var(--gutter); right: var(--gutter); top: auto; bottom: calc(var(--crest-h) + 24px); }
   .scrim { background: var(--scrim-shore-tall); }
+  .foot { left: auto; right: var(--gutter); top: 84px; bottom: auto; }
   .cue { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .photo { animation: none; }
 }

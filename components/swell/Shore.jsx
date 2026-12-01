@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Panel from './Panel';
+import SeaPhoto from './SeaPhoto';
 import WaveGlyph from './WaveGlyph';
 import s from './swell.module.css';
 import c from './Shore.module.css';
@@ -8,15 +8,11 @@ import c from './Shore.module.css';
 export default function Shore({ whatsapp }) {
   return (
     <Panel n={1} id="top" label="Wave 1: Shore" bodyClassName={c.body}>
-      <Image
-        src="/images/swell/topwaves.jpg"
-        alt=""
-        fill
-        preload
-        sizes="100vw"
-        className={c.photo}
-      />
-      <span aria-hidden="true" className={c.scrim} />
+      <SeaPhoto>
+        <p aria-hidden="true" className={`${s.mono} ${c.cue}`}>
+          Scroll · wave 2 is coming<WaveGlyph className={c.cueGlyph} />
+        </p>
+      </SeaPhoto>
       <div className={c.copy}>
         <span className={s.chip}>Wave 1 of 5 · From Kochi, all of India</span>
         <h1 className={c.title}>Catch the next wave.</h1>
@@ -28,9 +24,6 @@ export default function Shore({ whatsapp }) {
           </a>
         </div>
       </div>
-      <p aria-hidden="true" className={`${s.mono} ${c.cue}`}>
-        Scroll · wave 2 is coming<WaveGlyph className={c.cueGlyph} />
-      </p>
     </Panel>
   );
 }
