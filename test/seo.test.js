@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BUSINESS, GOOGLE_REVIEWS, SITE_URL } from '../data/business.js';
+import { BUSINESS, GOOGLE_REVIEWS, OPENING_HOURS, SITE_URL } from '../data/business.js';
 import { EXPERIENCES } from '../data/experiences.js';
 import * as SEO from '../data/seo.js';
 import { relatedPackages } from '../lib/packages.js';
@@ -60,6 +60,20 @@ test('businessSchema has what Google requires and no ratings of ourselves', () =
   assert.equal(b.address.postalCode, '683503');
   for (const v of [b.geo.latitude, b.geo.longitude]) assert.ok(String(v).split('.')[1].length >= 5, 'five decimals');
   assert.doesNotMatch(jsonLd(b), /aggregateRating|"review"|TollFree/);
+});
+
+test('opening hours cover each day once, and search reads what visitors read', () => {
+  const spec = businessSchema().openingHoursSpecification;
+  const days = spec.flatMap((h) => h.dayOfWeek);
+  assert.equal(days.length, 7);
+  assert.equal(new Set(days).size, 7);
+  for (const d of days) assert.match(d, /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/);
+  const clock = (t) => `${Number(t.slice(0, 2)) % 12 || 12}${t.slice(2)} ${t < '12:00' ? 'am' : 'pm'}`;
+  spec.forEach((h, i) => {
+    assert.equal(h['@type'], 'OpeningHoursSpecification');
+    assert.equal(OPENING_HOURS[i].time, h.opens === h.closes ? 'Closed' : `${clock(h.opens)} – ${clock(h.closes)}`);
+  });
+  assert.deepEqual(OPENING_HOURS.map((h) => [h.days, h.time]), [['Mon – Sat', '10:30 am – 7:30 pm'], ['Sunday', 'Closed']]);
 });
 
 test('websiteSchema names the site at its root', () => {
